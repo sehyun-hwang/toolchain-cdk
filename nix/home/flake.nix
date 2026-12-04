@@ -1,10 +1,10 @@
 {
   inputs = {
-    # https://github.com/NixOS/nixpkgs/commits/nixos-26.05/?author=nixpkgs-ci%5Bbot%5D
+    # https://github.com/NixOS/nixpkgs/commits/nixos-26.11/?author=nixpkgs-ci%5Bbot%5D
     # nixpkgs.url = "github:NixOS/nixpkgs/68f0bc4095d6034af52a098f233b7d73ba383d3b";
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    home-manager.url = "github:nix-community/home-manager/release-26.05";
+    home-manager.url = "github:nix-community/home-manager/release-26.11";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
     hjem.url = "github:feel-co/hjem";
     hjem.inputs.nixpkgs.follows = "nixpkgs";
@@ -44,7 +44,7 @@
       dontNpmBuild = true;
       dontNpmPrune = true;
       npmDepsFetcherVersion = 2;
-      nodejs = pkgs.nodejs_24;
+      nodejs = pkgs.nodejs_26;
       installPhase = ''
         mkdir -p $out/lib $out/bin
         cp -r * $out/lib/
@@ -102,7 +102,7 @@
         nil
         nixos-rebuild
         nmap
-        nodejs_24
+        nodejs_26
         openssl.dev
         postgresql
         pre-commit
@@ -142,7 +142,7 @@
         nodejs-global-bin
       ]
       ++ (
-        if pkgs.stdenv.isLinux
+        if pkgs.stdenv.hostPlatform.isLinux
         then [
           garage_2
           k3s_1_34
