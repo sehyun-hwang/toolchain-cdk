@@ -44,7 +44,7 @@
       dontNpmBuild = true;
       dontNpmPrune = true;
       npmDepsFetcherVersion = 2;
-      nodejs = pkgs.nodejs_24;
+      nodejs = pkgs.nodejs_26;
       installPhase = ''
         mkdir -p $out/lib $out/bin
         cp -r * $out/lib/
@@ -102,7 +102,7 @@
         nil
         nixos-rebuild
         nmap
-        nodejs_24
+        nodejs_26
         openssl.dev
         postgresql
         pre-commit
