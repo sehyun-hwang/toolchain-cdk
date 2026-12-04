@@ -1,7 +1,7 @@
 rec {
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
-    home-manager.url = "github:nix-community/home-manager/release-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    home-manager.url = "github:nix-community/home-manager/release-26.11";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
     vscode-server.url = "github:nix-community/nixos-vscode-server";
@@ -78,6 +78,7 @@ nixos-crostini.nixosModules.baguette
           users.mutableUsers = false;
           users.users.aldur = {
             isNormalUser = true;
+            crostini.enable = true;
             home = "/home/aldur";
             extraGroups = [
               "wheel"
@@ -212,7 +213,7 @@ nixos-crostini.nixosModules.baguette
                 complete --command aws --no-files --arguments '(begin; set --local --export COMP_SHELL fish; set --local --export COMP_LINE (commandline); aws_completer | sed \'s/ $//\'; end)'
               ''
               + (
-                if pkgs.stdenv.isDarwin
+                if pkgs.stdenv.hostPlatform.isDarwin
                 then ''
                   export ATUIN_SYNC_ADDRESS=http://atuin.orb.local:8888
                 ''
