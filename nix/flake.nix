@@ -1,4 +1,4 @@
-rec {
+{
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     home-manager.url = "github:nix-community/home-manager/release-26.11";
@@ -7,6 +7,9 @@ rec {
     vscode-server.url = "github:nix-community/nixos-vscode-server";
     nix-index-database.url = "github:nix-community/nix-index-database";
 
+    dotfiles.url = "path:./hjem";
+    dotfiles.inputs.npm-global-src.follows = "npm-global-src";
+    addon.inputs.hjem.follows = "dotfiles/hjem";
     addon.url = "path:./home";
     addon.inputs.nixpkgs.follows = "nixpkgs";
     addon.inputs.home-manager.follows = "home-manager";
@@ -16,19 +19,10 @@ rec {
     addon.inputs.npm-global-src.follows = "npm-global-src";
   };
 
-  inputs.nixos-crostini.url = "github:aldur/nixos-crostini";
-
-  # Optional:
-  inputs.nixos-crostini.inputs.nixpkgs.follows = "nixpkgs";
-
   nixConfig = {
     extra-substituters = [
       "https://nix-community.cachix.org"
-      # "s3://vscodeec2stack-nixcachebucket0b0ca413-ym0o7vipjfti?region=ap-northeast-1"
-      # "s3://vscodeec2stack-us-nixcachebucket0b0ca413-xbebyry8slzj?region=us-west-2"
     ];
-    # secret-key-files = /etc/nix/key.private;
-    # post-build-hook = ./upload-to-cache.sh;
   };
 
   outputs = {
@@ -38,35 +32,36 @@ rec {
     vscode-server,
     nix-index-database,
     addon,
+    dotfiles,
     npm-global-src,
-nixos-crostini
   }: {
-    nixosConfigurations.baguette-nixos = nixpkgs.lib.nixosSystem rec {      
-system = "aarch64-linux";
+    inherit (addon) homeConfigurations;
+    inherit (dotfiles) packages hjemConfigurations;
+    inherit (dotfiles) lib;
 
+    # ARM64 reference system. Real hosts can import the module with their own hardware settings.
+    nixosConfigurations.plain = nixpkgs.lib.nixosSystem {
+      system = "aarch64-linux";
       modules = [
-        # "${nixpkgs}/nixos/modules/virtualisation/amazon-image.nix"
+        self.nixosModules.default
+        {
+          networking.hostName = "plain";
+          boot.loader.systemd-boot.enable = true;
+          fileSystems."/" = { device = "/dev/disk/by-label/nixos"; fsType = "ext4"; };
+          fileSystems."/boot" = { device = "/dev/disk/by-label/EFI"; fsType = "vfat"; };
+        }
+      ];
+    };
+
+    nixosModules.default = {
+      imports = [
         home-manager.nixosModules.home-manager
         vscode-server.nixosModules.default
         nix-index-database.nixosModules.nix-index
-nixos-crostini.nixosModules.baguette
         {
           system.stateVersion = "26.05";
           nix.settings = {
             extra-experimental-features = ["nix-command" "flakes"];
-            # secret-key-files = "/etc/nix/key.private";
-            # post-build-hook = "/etc/nix/upload-to-cache.sh";
-          };
-          environment.etc."nix/upload-to-cache.sh" = {
-            mode = "555";
-            text = ''
-              #!/bin/sh
-              set -eu
-              set -f # disable globbing
-              export IFS=' '
-              echo "Uploading paths" $OUT_PATHS
-              exec nix copy --to ${nixpkgs.lib.lists.last nixConfig.extra-substituters} $OUT_PATHS
-            '';
           };
 
           virtualisation = {
@@ -78,7 +73,6 @@ nixos-crostini.nixosModules.baguette
           users.mutableUsers = false;
           users.users.aldur = {
             isNormalUser = true;
-            crostini.enable = true;
             home = "/home/aldur";
             extraGroups = [
               "wheel"
@@ -164,7 +158,7 @@ nixos-crostini.nixosModules.baguette
               "$HOME/.local/share/pnpm"
             ];
             home.sessionVariables = {
-              CDK_DOCKER = "/nix/store/7nxcx3ai95xdshnpr5ykpc4xdf9lh7ap-nerdctl-2.0.0/bin/nerdctl";
+              CDK_DOCKER = "${pkgs.nerdctl}/bin/nerdctl";
               COREPACK_ENABLE_AUTO_PIN = "0";
               DOCKER_HOST = "$XDG_RUNTIME_DIR/podman/podman.sock";
               PNPM_HOME = "$HOME/.local/share/pnpm";
@@ -182,8 +176,6 @@ nixos-crostini.nixosModules.baguette
             };
             programs.awscli.settings.default = {
               region = "ap-northeast-1";
-              credential_source = "Ec2InstanceMetadata";
-              role_arn = "arn:aws:iam::248837585826:role/VsCodeEc2Stack-Us-AdministratorAccessRole1EE9C9E4-11QChk3JOS7W";
             };
             programs.awscli.settings.sso = {
               sso_account_id = "248837585826";

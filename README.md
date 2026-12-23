@@ -1,5 +1,7 @@
 # Welcome to your CDK TypeScript project
 
+For the Mac and NixOS personal environment, see the [NixOS, Home Manager, and Hjem guide](./nix/README.md).
+
 This is a blank project for CDK development with TypeScript.
 
 The `cdk.json` file tells the CDK Toolkit how to execute your app.
