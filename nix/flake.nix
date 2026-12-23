@@ -36,7 +36,7 @@
     npm-global-src,
   }: {
     inherit (addon) homeConfigurations;
-    inherit (dotfiles) packages hjemConfigurations;
+    inherit (dotfiles) packages apps hjemConfigurations;
     inherit (dotfiles) lib;
 
     # ARM64 reference system. Real hosts can import the module with their own hardware settings.

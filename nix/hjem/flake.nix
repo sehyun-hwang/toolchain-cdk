@@ -429,6 +429,17 @@
             { manifest = builtins.fromJSON (builtins.unsafeDiscardStringContext (builtins.readFile "${manifest}")); }
           '';
 
+          hjemSwitch = pkgs.writeShellApplication {
+            name = "hjem-switch";
+            runtimeInputs = [ hjemCli ];
+            text = ''
+              # Keep manifest in closure so all referenced derivations are realized
+              # before `hjem standalone switch --flake` evaluates the user manifest.
+              : "${manifest}"
+              exec hjem standalone switch --flake "''${1:-./nix}"
+            '';
+          };
+
         in {
           packages = {
             npm-global = npmGlobal;
@@ -450,10 +461,17 @@
           } // {
             inherit (pkgs) awscli2;
           };
+          apps = {
+            hjem-switch = {
+              type = "app";
+              program = lib.getExe hjemSwitch;
+            };
+          };
           inherit mkHjemConfiguration hjemConfiguration;
         };
     in {
       packages = forAllSystems (pkgs: (mkOutputs pkgs.system pkgs).packages);
+      apps = forAllSystems (pkgs: (mkOutputs pkgs.system pkgs).apps);
       lib.mkHjemConfiguration = system: (mkOutputs system (importPkgs system)).mkHjemConfiguration;
       hjemConfigurations = {
         hwangsehyun = (mkOutputs "aarch64-darwin" (importPkgs "aarch64-darwin")).mkHjemConfiguration {
