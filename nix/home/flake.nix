@@ -134,7 +134,17 @@
           unstable-pkgs.oxfmt
           unstable-pkgs.oxlint
           unstable-pkgs.tailscale
-          unstable-pkgs.terraform
+          (unstable-pkgs.terraform.overrideAttrs (_: {
+            doCheck = false;
+            doInstallCheck = true;
+            installCheckPhase = ''
+              runHook preInstallCheck
+              $out/bin/terraform version
+              printf 'terraform {}\n' > "$TMPDIR/check.tf"
+              $out/bin/terraform fmt -check "$TMPDIR/check.tf"
+              runHook postInstallCheck
+            '';
+          }))
           unstable-pkgs.tsgolint
 
           # Custom
