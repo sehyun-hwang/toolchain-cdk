@@ -1,0 +1,89 @@
+# Standalone Hjem configuration
+
+> Personal development environment managed with Nix and [Hjem](https://github.com/feel-co/hjem).
+
+Nixpkgs tracks `nixos-26.05`. Restish 2.3.0, ToolHive 0.51.4 (with the
+explicit-OAuth patch), and remoteit-ssh 0.3.1 use non-flake source inputs pinned
+in `flake.lock`. Restish and remoteit-ssh were already at their latest upstream
+release/revision when checked. VS Code retains its separate source pin.
+
+The SwiftBar Time Machine section queries `tmutil status` and `tmutil latestbackup`
+live, without cached state or preference-file lookups. Resilio status is also
+queried on every refresh without caching. Only AWS cost data retains its cache.
+
+## Usage
+
+### Hjem file activation
+
+Use the [parent flake commands](../README.md) for everyday builds and switches.
+For direct child evaluation from the repository root, use
+`nix build --no-link './nix/hjem#hjem-manifest'`; that uses the child lockfile.
+Examples below that use `.#` assume the current directory is `nix/hjem`.
+
+### Backups
+
+```sh
+backup-workflow.sh --destination /path/to/backups --git "$HOME"
+```
+
+The Nix package includes the inventory Makefile; no checkout or `--repo` is
+needed. Inventories are generated directly in
+`<destination>/<host>/_system/backup/`, without staging or copying from the checkout.
+A failed inventory run can leave partial inventory updates; Git snapshots run
+only after inventory generation succeeds.
+
+`--git` replaces `--home` and selects the Git scan root (default: `$HOME`) for
+both `backup-workflow.sh` and `backup-git-wip.sh`. Repository roots must be at
+most two directory levels below that root. Use `--dry-run` to preview without
+writing inventories or snapshots. For Git-only backups, run `backup-git-wip.sh`
+from the destination directory.
+
+Repositories without a usable remote are backed up under
+`<destination>/<host>/_local/<folder-name>/<branch>/`, outside remote-host
+folders such as `github.com`. Folder and branch names are encoded for safe paths.
+A sole non-origin remote is still used when available. Repositories mapping to
+the same destination are rejected rather than overwriting each other.
+
+## Testing
+
+```bash
+python3 -m unittest discover -s resilio/tests -v
+python3 -m unittest discover -s backup-workflow/tests -v
+```
+
+## Post Install
+
+### Amphetamine
+
+Set Trigger
+
+1. Amphetamine icon on menu bar → Preferences → Triggers
+1. Add Amphetamine Helper.app
+
+### Resilio Sync
+
+Configure Sync
+
+### ToolHive
+
+Install skills
+
+```bash
+skopeo --insecure-policy copy \
+  "oci:$(nix build .#committing-with-commitlint-oci --print-out-paths):committing-with-commitlint" \
+  "oci:$HOME/Library/Application Support/ToolHive/skills:committing-with-commitlint"
+thv-patched skill install committing-with-commitlint
+```
+
+### Copilot Atuin and Figxit compatibility
+
+The Copilot Atuin hook discovers clients on PATH and in standard Homebrew/Nix
+locations and selects a version matching a healthy running daemon. Set
+`ATUIN_BIN` to override discovery. Failures preserve their exit status and emit
+BEL on stderr; audible playback depends on the host. Run
+`sh copilot/test-atuin.sh` and `bash copilot/test-policy.sh` for regression tests.
+
+Fish initializes the externally installed Figxit app only in interactive shells
+when its engine exists. Its binding installer leaves `fish_clipboard_paste`
+unwrapped to avoid the Figxit 0.2.5 typing-then-paste loop without modifying the
+signed app. Legacy Kiro startup initialization is removed.
